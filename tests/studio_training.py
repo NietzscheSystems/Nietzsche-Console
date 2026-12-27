@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
-from crm_browser import STUB
+from console_browser import STUB
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = 'https://nietzschesystems.github.io/Nietzsche-Console/'

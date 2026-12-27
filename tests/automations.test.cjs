@@ -13,7 +13,7 @@ async function setup(){
     TablesDB:class{}
   }});
   await app.ready;
-  for(const file of ['crm.js','automations.js'])app.run(fs.readFileSync(path.join(root,file),'utf8'));
+  app.run(fs.readFileSync(path.join(root,'automations.js'),'utf8'));
   app.run('session={};cloud={user:{$id:"test"}};Workflows.reset()');
   return {a:app,s:app.run('state'),w:app.Workflows};
 }
@@ -86,22 +86,27 @@ test('project filters follow IDs and priority changes apply only to matching ope
   assert.equal(w.check(at(22)),0);
   assert.ok(w.plan({...s.rules[0],projectId:'missing'}).error);
 });
-test('deal follow-ups have a valid CRM reference, task history and duplicate protection',async()=>{
-  const {a,s,w}=await setup();
-  s.contacts.push({id:'c',name:'Contact'});
-  s.crmDeals.push({id:'d',crmRef:'contact:c',stage:'Proposal',name:'Upgrade',cents:2000,probability:60});
-  s.rules.push(rule({kind:'Deals at stage',stage:'Proposal',pattern:'Call about {name}',delay:3}));
+test('retired triggers stay inert across checks, previews and edits',async()=>{
+  const {s,w}=await setup();
+  s.contacts=[{id:'c',name:'Contact',status:'Lead'}];
+  s.crmDeals=[{id:'d',name:'Trial',stage:'Proposal'}];
+  s.tasks.push({id:'t',title:'Task',crmRef:'contact:c',due:'2026-12-20'});
+  for(const [i,kind] of ['Deals at stage','Deals without a follow-up','Contacts by status','CRM follow-ups due'].entries()){
+    s.rules.push(rule({id:'past'+i,kind,stage:'Proposal',status:'Lead'}));
+  }
   const before=JSON.stringify(s);
-  assert.equal(w.plan(s.rules[0],at(21)).pending.length,1);
+  assert.equal(w.supportedRules().length,0);
+  for(const r of s.rules){
+    assert.equal(w.plan(r,at(21)).pending.length,0);
+    w.toggle(r.id);w.preview(r.id);w.editor(r.id);
+  }
+  assert.equal(w.check(at(21)),0);
   assert.equal(JSON.stringify(s),before);
+  s.rules.push(rule({kind:'Overdue tasks',pattern:'Review {name}'}));
   assert.equal(w.check(at(21)),1);
-  assert.equal(s.tasks[0].title,'Call about Upgrade');
-  assert.equal(s.tasks[0].crmRef,'deal:d');
-  assert.equal(s.tasks[0].due,'2026-12-24');
-  assert.equal(s.crmLog[0].crmRef,'deal:d');
-  assert.equal(w.plan(rule({kind:'Deals without a follow-up'}),at(21)).rows.length,0);
-  assert.equal(a.normalize(s).automationRuns.length,1);
-  assert.equal(w.check(at(25)),0);
+  assert.equal(s.tasks[0].title,'Review Task');
+  assert.ok(!('crmRef' in s.tasks[0]));
+  assert.equal(w.check(at(21)),0);
 });
 test('evaluations run once per saved epoch and never use monitor telemetry',async()=>{
   const {s,w}=await setup();
@@ -117,10 +122,10 @@ test('evaluations run once per saved epoch and never use monitor telemetry',asyn
 });
 test('large batches wait for review and invalid actions cannot run',async()=>{
   const {a,s,w}=await setup();
-  s.rules.push(rule({kind:'Contacts by status',status:'Lead'}),rule({id:'bad',action:'Other'}));
-  for(let i=0;i<26;i++)s.contacts.push({id:'c'+i,name:'Customer '+i,status:'Lead'});
+  s.rules.push(rule({kind:'Tasks due today'}),rule({id:'bad',action:'Other'}));
+  for(let i=0;i<26;i++)s.tasks.push({id:'t'+i,title:'Trial '+i,due:'2026-12-21'});
   assert.equal(w.plan(s.rules[0],at(21)).pending.length,26);
-  assert.equal(w.check(at(21)),0);assert.equal(s.tasks.length,0);
+  assert.equal(w.check(at(21)),0);assert.equal(s.tasks.length,26);
   assert.ok(w.plan(s.rules[1]).error);
   assert.throws(()=>a.normalize({...s,automationRuns:[{id:'x',title:'invalid'}]}));
 });

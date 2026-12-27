@@ -57,7 +57,6 @@
 .wf-glyph{width:36px;height:36px;flex:none;border-radius:10px;display:grid;place-items:center;
   color:#a4c5ff;border:1px solid #304762;background:#192b42}
 .wf-glyph svg{width:19px;height:19px}
-.wf-glyph.wf-deal,.wf-glyph.wf-contact{color:#cbb6ff;background:#2a2343;border-color:#443662}
 .wf-glyph.wf-calendar,.wf-glyph.wf-bell{color:#f9cf7c;background:#342917;border-color:#504025}
 .wf-glyph.wf-run,.wf-glyph.wf-clock{color:#86e1c6;background:#15302d;border-color:#26473e}
 .wf-glyph.wf-flag{color:#ffab94;background:#362425;border-color:#583738}

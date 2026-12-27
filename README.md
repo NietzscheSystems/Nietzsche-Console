@@ -1,4 +1,4 @@
-# Nietzsche Console 2.19.0
+# Nietzsche Console 2.20.0
 
 Nietzsche Console is the private workspace from [Nietzsche Systems](https://nietzschesystems.github.io/Nietzsche-Systems/) for AI and coding work. Organize project decisions, compare saved runs, inspect authorized training telemetry and preview automations before running them.
 
@@ -18,26 +18,14 @@ Enter your email address and select **Send sign-in code**. Type the six digits f
 
 ## Automations
 
-[Open Automations](https://nietzschesystems.github.io/Nietzsche-Console/?v=2190#automations) and select a template or **New automation**. Choose a trigger and action, then review the live preview. Clear **Enable on save** to keep a rule paused. Existing reminders continue to work. Templates stay inactive until you save and enable them.
+[Open Automations](https://nietzschesystems.github.io/Nietzsche-Console/?v=2200#automations) and select a template or **New automation**. Choose a trigger and action, then review the live preview. Clear **Enable on save** to keep a rule paused. Existing reminders continue to work. Templates stay inactive until you save and enable them.
 
-- Match task deadlines or completions, calendar dates, deal stages, deals without open follow-ups, contact statuses, due CRM follow-ups or evaluated runs saved in ML Studio. The live Training Monitor feed stays separate. Filter by text or source project where available.
-- Show a reminder on the dashboard, create a task, schedule an event or raise an open task’s priority. A task created for a CRM record is a linked follow-up. Task and event titles accept `{name}`, `{date}`, `{project}` and, for saved evaluations, `{epoch}`. Tasks are created immediately with the selected due date.
+- Match task deadlines or completions, calendar dates or evaluated runs saved in ML Studio. The live Training Monitor feed stays separate. Filter by text or source project where available.
+- Show a reminder on the dashboard, create a task, schedule an event or raise an open task’s priority. Task and event titles accept `{name}`, `{date}`, `{project}` and, for saved evaluations, `{epoch}`. Tasks are created immediately with the selected due date.
 - Use daily, weekday or weekly schedules in the current device’s local time. Checks run at sign-in, on edits, when the tab becomes visible and about once a minute while it is visible. Keep the app open and signed in. A late start can run today’s schedule, but past days are skipped. There is no background service or external messaging.
 - **Preview** shows matches without changing them. **Run now** applies pending actions once, even for a paused rule. **Check now** evaluates all active rules. **Run history** links to the resulting task or event. Reminders display current matches without adding history entries.
 
-A rule acts once per matching record and occurrence, such as a due date, deal stage, evaluated epoch or scheduled day. Renaming an item or reloading the app does not replay that action. Generated tasks and events can appear in reminders but cannot trigger further writes. More than 25 pending actions for a rule require review. Open **Preview** to apply a batch of 25 and pause for review, or narrow the rule. A sync conflict pauses automatic changes. Importing a JSON file pauses rules that can make changes until you explicitly enable them again.
-
-## CRM
-
-[Open CRM](https://nietzschesystems.github.io/Nietzsche-Console/?v=2190#crm) after signing in. Each account uses its existing private workspace. Older contacts keep their details and custom statuses. Matching company names are grouped without regard to case or extra spaces.
-
-1. Choose **New contact** or **Import CSV**. Type a company name to create it or choose an existing one. Open a contact or company to edit it, review related deals, record a call, email, meeting or note, and schedule a follow-up. You can also find records with Command-K or Ctrl-K.
-2. Choose **New deal**, link a contact or company, and enter a USD value. Drag a deal between open stages or use its stage menu to mark it won or lost. **Pipeline → List** includes closed deals. Stage changes set a default probability, which you can adjust in **Edit** for an open deal. Forecast adds each open amount multiplied by its probability. Win rate uses only closed deals. These metrics cover the whole workspace. Deal values do not create Finance entries.
-3. **Follow-ups** use the same records as Tasks. Open follow-ups also appear on Calendar. Edit or complete one from any of those views. A contact shows activity on its deals, and a company includes activity for linked contacts and deals. Logging an email or a call records it manually. No messages or automated reminders are sent.
-
-For contact import, use a comma-separated file with a header row and a Name column. Optional fields are Company, Job title, Email, Phone, Status, Source, Tags and Notes. Review the preview before confirming. Imports skip invalid rows, matching email addresses, and matching names plus company when email is blank. The limit is 1,000 rows and 1 MB per import.
-
-**Export CSV** downloads the filtered contacts, companies or deals. Use **Settings → Export JSON** for a full backup with relationships, tasks and history. Keep exported files private.
+A rule acts once per matching record and occurrence, such as a due date, evaluated epoch or scheduled day. Renaming an item or reloading the app does not replay that action. Generated tasks and events can appear in reminders but cannot trigger further writes. More than 25 pending actions for a rule require review. Open **Preview** to apply a batch of 25 and pause for review, or narrow the rule. A sync conflict pauses automatic changes. Importing a JSON file pauses rules that can make changes until you explicitly enable them again.
 
 ## ML Studio
 
@@ -50,7 +38,7 @@ For contact import, use a comma-separated file with a header row and a Name colu
 - **Research** stays in the Studio dock and shows **Coming soon**. Opening it leaves your workspace and bookmarks unchanged.
 - **Training Monitor** renders the actual dashboard in the Nietzsche Console page. It reads projected metrics from the separate private Nietzsche Training Monitor Appwrite project using the existing verified Console owner session. Function requests and replies are encrypted end to end; no account keys, report data, connection frames or popups are embedded in public source. Live data checks are every five seconds while active, with slower checks when idle to conserve the free plan. The source heartbeat timestamp and saved report results are preserved independently.
 
-If a cached monitor fails to open, reload [Nietzsche Console](https://nietzschesystems.github.io/Nietzsche-Console/?v=2190#monitor). Keep the browser’s site data so pending drafts remain available.
+If a cached monitor fails to open, reload [Nietzsche Console](https://nietzschesystems.github.io/Nietzsche-Console/?v=2200#monitor). Keep the browser’s site data so pending drafts remain available.
 
 ### Browsing controls
 
@@ -72,6 +60,8 @@ Appwrite stores one row per account. New browser drafts and the previous recover
 
 ## Moving existing work
 
+Older workspaces keep their previous contacts, companies, deals, logs and transactions in cloud saves and **Settings → Export JSON**. Existing follow-ups are ordinary tasks. Rules for retired tools stay in backups and no longer run.
+
 The app leaves older browser data untouched. Earlier local workspaces do not have verified owners and cannot be automatically assigned to whoever signs in first. If you have a JSON backup, open **Settings → Import JSON** after signing in. If you used the standalone 2.2 file, open that original copy in its original browser and select **Settings → Export JSON** first.
 
 Import replaces the current workspace after confirmation. Export important work first. The previous snapshot can be restored in the same browser. JSON downloads contain readable data. Keep them private.
@@ -90,7 +80,7 @@ We use the internal model to exercise monitoring, evaluation, checkpoint recover
 
 No build step is needed. See [Appwrite setup](APPWRITE-SETUP.md) for hosting requirements. Run `node --test tests/*.test.cjs` on Node.js 24. These offline tests simulate Appwrite, browser storage and DOM controls. No credentials are required. With Python Playwright and its Chromium and WebKit browsers installed, run `python3 tests/web_tabs.py` for offline browser tests.
 
-Run `python3 tests/automations_browser.py` for the automation editor, preview, CRM follow-ups, reminders, schedule, run history and backup import checks. Run `python3 tests/crm_browser.py` with Python Playwright and Chromium to exercise CRM in a simulated signed-in workspace. Set `CHROMIUM_PATH` if using a local browser executable.
+Run `python3 tests/automations_browser.py` for previews, reminders, scheduling, run history and backup imports. Run `python3 tests/console_browser.py` to verify navigation and data compatibility in a simulated signed-in workspace. Set `CHROMIUM_PATH` if using a local browser executable.
 
 Run `python3 tests/studio_training.py` with Python Playwright to check that Studio uses saved project runs, manual import works and only the dedicated Training Monitor page opens a private connection. Set `CHROMIUM_PATH` for a local executable and `WEBKIT_PATH` to include WebKit. The test simulates the workspace and monitor.
 

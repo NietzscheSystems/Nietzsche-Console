@@ -139,10 +139,11 @@ test('JSON import validates IDs and lets the owner restore the previous snapshot
   await a.replaceWorkspace(okState('Imported'));assert.equal(a.run('state.projects[0].name'),'Imported');
   await a.restoreBackup();assert.equal(a.run('state.projects[0].name'),'R');
 });
-test('starts on dashboard, renders all 15 sections and compiles event handlers',async()=>{
+test('starts on dashboard, renders all 13 sections and compiles event handlers',async()=>{
   const a=await fake().start();assert.match(a.run('content.innerHTML'),/Good /);
   const routes=a.run('nav.map(n=>n[0]).concat(["Settings","Admin"])');
-  assert.equal(routes.length,15);
+  assert.equal(routes.length,13);
+  assert.ok(!routes.includes('Finance')&&!routes.includes('CRM'));
   for(const route of routes){
     a.show(route);
     const html=a.run('content.innerHTML');
@@ -232,14 +233,13 @@ test('task edits and a linked calendar entry survive sync and reload',async()=>{
   assert.match(a.run('content.innerHTML'),/February 2027/);await a.flush();
   const b=await api.start();assert.equal(b.run('state.tasks[0].done'),true);assert.equal(b.run('state.events[0].project'),'R');
 });
-test('signed in notes, ledger, file contents, and reminders persist',async()=>{
+test('signed in notes, file contents, and reminders persist',async()=>{
   const api=fake(),a=await api.start();a.show('Notes');
   a.run("$('noteTitle').value='New';$('noteBody').value='Updated';updateNote()");
-  a.show('Finance');a.transaction();submit(a,{entryName:'Fuel',entryType:'Expense',amount:'32.05',entryDate:'2026-12-24'});
   a.show('Files');a.newFile();submit(a,{fileName:'todo',fileText:'first line',fileFolder:'Workspace',linkProject:''});
   a.show('Automations');a.editRule();submit(a,{ruleTitle:'Plan',ruleType:'Tasks due today'});
   await a.flush();const b=await api.start();
-  assert.equal(b.run('state.notes[0].body'),'Updated');assert.equal(b.run('state.transactions[0].cents'),-3205);
+  assert.equal(b.run('state.notes[0].body'),'Updated');
   assert.equal(b.run('state.files[0].text'),'first line');assert.equal(b.run('state.rules[0].title'),'Plan');
 });
 
@@ -369,4 +369,49 @@ test('monitor initialization failure leaves a verified workspace usable and allo
   assert.equal(a.run('currentPage'),'Projects');
   assert.equal(a.run('state.projects[0].name'),'R');
   assert.equal(api.writes.length,0);
+});
+
+test('old bookmarks and retired views fall back to the dashboard',async()=>{
+  const api=fake(),a=await api.start();
+  for (const name of ['CRM','Finance']){
+    a.show(name);
+    assert.equal(a.run('currentPage'),'Dashboard');
+    a.show('Notes');
+    a.location.hash='#'+name.toLowerCase();
+    for(const f of a.handlers.hashchange)f();
+    assert.equal(a.run('currentPage'),'Dashboard');
+    assert.match(a.run('content.innerHTML'),/console-tools/);
+  }
+  assert.equal(a.run('typeof transaction'),'undefined');
+  assert.equal(a.run('typeof CRM'),'undefined');
+});
+test('archived collections round-trip through sync and export without creating them on new accounts',async()=>{
+  const api=fake();
+  const legacy={
+    contacts:[{id:'p',name:'Pat',company:'Sample'}],
+    crmCompanies:[{id:'c',name:'Sample'}],
+    crmDeals:[{id:'d',name:'Trial',crmRef:'contact:p',cents:1500,stage:'Proposal',probability:60}],
+    crmLog:[{id:'l',name:'Call',kind:'Call',crmRef:'deal:d',date:'2026-11-30',created:'2026-11-30T12:00:00Z'}],
+    transactions:[{id:'i',title:'Fuel',date:'2026-11-30',cents:-3205}],
+    rules:[{id:'x',kind:'Deals at stage',stage:'Proposal',title:'Retired rule',enabled:true}]
+  };
+  api.put({...okState(),...legacy,tasks:[{id:'t',title:'Review',crmRef:'deal:d',status:'Todo',due:'2026-11-30'}]});
+  const a=await api.start();
+  a.show('Tasks');a.editTask('t');
+  submit(a,{taskName:'Revised',linkProject:'R',taskPriority:'Low',taskStatus:'In Progress',taskDue:''});
+  a.toggleTask('t');
+  await a.flush();
+  const b=await api.start();
+  const exported=JSON.parse(b.run('let snapshotText;download=(name,raw)=>snapshotText=raw;exportWorkspace();snapshotText'));
+  assert.equal(exported.tasks[0].title,'Revised');
+  assert.equal(exported.tasks[0].done,true);
+  assert.equal(exported.tasks[0].crmRef,'deal:d');
+  for(const [name,records] of Object.entries(legacy)){
+    assert.deepEqual(exported[name],records);
+    if(name!=='rules')assert.ok(!(name in b.blank()));
+  }
+  assert.ok(!b.run('consoleRules().length'));
+  b.show('Automations');
+  assert.doesNotMatch(b.run('content.innerHTML'),/Retired rule/);
+  assert.throws(()=>b.normalize({...okState(),transactions:[{...legacy.transactions[0],cents:'1'}]}));
 });

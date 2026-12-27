@@ -3,27 +3,27 @@
 window.Workflows=(()=>{
   'use strict';
   const overdue='Overdue tasks',today='Tasks due today',soon='Tasks due soon',done='Completed tasks',
-    events='Events today',upcoming='Upcoming events',stage='Deals at stage',missing='Deals without a follow-up',
-    contacts='Contacts by status',follow='CRM follow-ups due',evaluated='Evaluated training runs',schedule='Schedule';
-  const triggers=[overdue,today,soon,done,events,upcoming,stage,missing,contacts,follow,evaluated,schedule];
-  const stages=['Discovery','Qualified','Proposal','Negotiation','Won','Lost'];
-  const statuses=['Lead','Prospect','Client','Partner','Inactive'];
+    events='Events today',upcoming='Upcoming events',
+    evaluated='Evaluated training runs',schedule='Schedule';
+  const triggers=[overdue,today,soon,done,events,upcoming,evaluated,schedule];
   const priorities=['Low','Medium','High'];
   const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
   const intervals=['Daily','Weekdays','Weekly'];
   const reminder='Show reminder',task='Create task',event='Create event',raise='Set high priority';
   const templates=[
-    {title:'Follow up on proposals',kind:stage,stage:'Proposal',action:task,pattern:'Follow up on {name}',delay:2,priority:'High'},
     {title:'Review an evaluation',kind:evaluated,action:task,pattern:'Review {name} · epoch {epoch}',priority:'High'},
     {title:'Plan the week',kind:schedule,interval:'Weekly',weekday:'Monday',start:'08:00',action:event,pattern:'Weekly planning',time:'09:00'},
     {title:'Flag overdue tasks',kind:overdue,action:raise},
     {title:'Prepare for meetings',kind:upcoming,days:1,action:task,pattern:'Prepare for {name}'},
-    {title:'Find stalled deals',kind:missing,action:reminder},
-    {title:'Welcome new leads',kind:contacts,status:'Lead',action:task,pattern:'Contact {name}'},
-    {title:'Check today’s follow-ups',kind:follow,action:reminder},
     {title:'Weekday priorities',kind:schedule,interval:'Weekdays',start:'08:00',action:task,pattern:'Set priorities for {date}'}
   ];
+  // Unsupported rules stay in the saved document but never run or appear as active.
+  const supportedRules=()=>state.rules.filter(r=>triggers.includes(r.kind));
   const history=()=>state.automationRuns||[];
+  function visibleHistory(){
+    const inactive=new Set(state.rules.filter(r=>!triggers.includes(r.kind)).map(r=>r.id));
+    return history().filter(entry=>!inactive.has(entry.ruleId));
+  }
   const safe=s=>String(s??'');
   const dayKey=(d=new Date())=>isoDay(d);
   const offset=(date,n)=>{const d=new Date(date);d.setDate(d.getDate()+n);return dayKey(d)};
@@ -31,23 +31,20 @@ window.Workflows=(()=>{
   const timeOK=v=>typeof v==='string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
   const validDay=s=>typeof s==='string' && /^\d{4}-\d\d-\d\d$/.test(s);
   const inRange=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b;
-  const usesProject=k=>[today,soon,overdue,done,events,upcoming,follow,evaluated].includes(k);
-  const choices=k=>[reminder,task,event,...([overdue,today,soon,follow].includes(k)?[raise]:[])];
+  const usesProject=k=>[today,soon,overdue,done,events,upcoming,evaluated].includes(k);
+  const choices=k=>[reminder,task,event,...([overdue,today,soon].includes(k)?[raise]:[])];
   const action=r=>r.action||reminder;
   const batchLimit=25;
-  const defaultRule=()=>({title:'',kind:today,action:reminder,days:3,delay:0,pattern:'Review {name}',stage:'Proposal',
-    status:'Lead',priority:'Medium',interval:'Daily',weekday:'Monday',start:'08:00',time:'09:00',
+  const defaultRule=()=>({title:'',kind:today,action:reminder,days:3,delay:0,pattern:'Review {name}',
+    priority:'Medium',interval:'Daily',weekday:'Monday',start:'08:00',time:'09:00',
     projectId:'',target:'',contains:'',enabled:true});
   const isWriting=r=>action(r)!==reminder;
   const wasGenerated=row=>!!row.automationId;
   const active=()=>!!session && !!cloud?.user && !busy && !document.hidden && !session.block &&
     !session.conflict && !session.unsaved && !session.problem && !session.checking;
   const textCount=(n,s)=>n+' '+s+(n===1?'':'s');
-  const sortedStatus=()=>[...new Set([...statuses,...state.contacts.map(c=>safe(c.status).trim()).filter(Boolean)])];
   function valid(r){
     if(!triggers.includes(r.kind)||!choices(r.kind).includes(action(r)))return false;
-    if(r.kind===stage && !stages.includes(r.stage))return false;
-    if(r.kind===contacts && (typeof r.status!=='string'||!r.status))return false;
     if([soon,upcoming].includes(r.kind)&&!inRange(r.days,1,365))return false;
     if(r.kind===schedule && (!intervals.includes(r.interval)||!timeOK(r.start)||
         (r.interval==='Weekly'&&!days.includes(r.weekday))))return false;
@@ -69,8 +66,6 @@ window.Workflows=(()=>{
     let text=k;
     if(k===schedule)text=(r.interval==='Weekly'?'Every '+r.weekday:r.interval)+' at '+r.start;
     if(k===evaluated)text='Saved ML Studio evaluation';
-    if(k===stage)text='Deal in '+r.stage;
-    if(k===contacts)text='Contact is '+r.status;
     if(k===soon||k===upcoming)text=(k===soon?'Tasks due':'Events')+' in the next '+textCount(r.days,'day');
     if(r.projectId && usesProject(k))text+=' · '+(viewProject(r.projectId)?.name||'Missing project');
     if(r.contains && k!==schedule)text+=' · contains “'+r.contains+'”';
@@ -84,24 +79,16 @@ window.Workflows=(()=>{
     const date=dayKey(now),k=r.kind;
     const until=[soon,upcoming].includes(k)?offset(now,r.days):date;
     let list=[],type='task';
-    if([overdue,today,soon,done,follow].includes(k)){
+    if([overdue,today,soon,done].includes(k)){
       list=state.tasks.filter(t=>{
         if(k===done)return t.done;
         if(t.done||!validDay(t.due))return false;
         if(k===overdue)return t.due<date;
         if(k===today)return t.due===date;
-        if(k===follow)return t.crmRef && t.due<=date;
         return t.due>date && t.due<=until;
       });
     }else if(k===events||k===upcoming){
       type='event';list=state.events.filter(e=>k===events?e.date===date:e.date>date&&e.date<=until);
-    }else if(k===stage||k===missing){
-      type='deal';
-      const pending=new Set(state.tasks.filter(t=>!t.done&&t.crmRef).map(t=>t.crmRef));
-      list=state.crmDeals.filter(d=>k===stage?d.stage===r.stage:
-        !['Won','Lost'].includes(d.stage)&&!pending.has('deal:'+d.id));
-    }else if(k===contacts){
-      type='contact';list=state.contacts.filter(c=>(safe(c.status).trim()||'Lead')===r.status);
     }else if(k===evaluated){
       type='run';list=(state.mlRuns||[]).filter(run=>run.status==='Evaluated');
     }else if(k===schedule){
@@ -118,12 +105,11 @@ window.Workflows=(()=>{
     }).map(v=>{
       const title=v.title||v.name||'Untitled';
       const project=type==='run'?viewProject(v.projectId)?.name||'':v.project||'';
-      const crmRef=['deal','contact'].includes(type)?type+':'+v.id:type==='task'?v.crmRef||'':'';
-      const cycle=type==='event'?v.date:type==='task'&&k!==done?v.due:type==='run'?v.epoch:k===stage?r.stage:k===contacts?r.status:'';
+      const cycle=type==='event'?v.date:type==='task'&&k!==done?v.due:type==='run'?v.epoch:'';
       const key=JSON.stringify([r.id,k,type,v.id,cycle]);
-      const meta=type==='run'?'Epoch '+(v.epoch??'—'):type==='deal'?v.stage:type==='contact'?v.company:
+      const meta=type==='run'?'Epoch '+(v.epoch??'—'):
         type==='event'?v.date+' · '+v.time:type==='day'?r.start:v.due;
-      return {row:v,type,title,project,crmRef,key,meta,epoch:v.epoch};
+      return {row:v,type,title,project,key,meta,epoch:v.epoch};
     });
   }
   function build(r,m,now){
@@ -144,7 +130,6 @@ window.Workflows=(()=>{
       if(!isWriting(r))continue;
       if(seen.has(m.key))m.reason='Already ran';
       else if(r.action===raise && m.row.priority==='High')m.reason='Already high';
-      else if(r.action===task && m.crmRef && !window.CRM)m.reason='Reload CRM';
       else{
         if([task,event].includes(r.action))m.output=build(r,m,now);
         pending.push(m);
@@ -156,16 +141,13 @@ window.Workflows=(()=>{
     let result,description;
     if(r.action===raise){
       result=m.row;result.priority='High';description='Raised priority · '+m.title;
-      if(result.crmRef)window.CRM?.taskChange(result,result.done);
     }else{
       const {title,due,project}=m.output;
       result={id:uid(r.action===task?'t':'e'),title,project,automationId:r.id};
       if(r.action===task){
         Object.assign(result,{status:'Todo',done:false,priority:r.priority,due});
-        if(m.crmRef)result.crmRef=m.crmRef;
         state.tasks.unshift(result);
-        if(result.crmRef)CRM.taskChange(result);
-        description=(result.crmRef?'Follow-up':'Task')+' · '+title+' · '+due;
+        description='Task · '+title+' · '+due;
       }else{
         Object.assign(result,{date:due,time:r.time});state.events.unshift(result);
         description='Event · '+title+' · '+due+' at '+r.time;
@@ -188,7 +170,7 @@ window.Workflows=(()=>{
     const bell=$('notify');if(bell){bell.textContent='◌';bell.setAttribute('aria-label','Notifications')}
   }
   function reminders(now=new Date()){
-    return state.rules.filter(r=>r.enabled && !isWriting(r) && !invalidReason(r))
+    return supportedRules().filter(r=>r.enabled && !isWriting(r) && !invalidReason(r))
       .map(r=>({...r,items:sourceRows(r,now)})).filter(r=>r.items.length);
   }
   function badge(now=new Date()){
@@ -201,7 +183,7 @@ window.Workflows=(()=>{
     if(!active())return 0;
     let count=0;
     try{
-      const running=state.rules.filter(r=>r.enabled===true && isWriting(r));
+      const running=supportedRules().filter(r=>r.enabled===true && isWriting(r));
       if(running.length){
         const seen=new Set(history().map(x=>x.sourceKey));
         for(const r of running)count+=run(r,now,seen);
@@ -224,8 +206,8 @@ window.Workflows=(()=>{
     if(count)save(false);
     if(initial)return;
     const refresh=count||previous!==day||before!==lastNotice;
-    if(currentPage==='Automations' && (refresh || state.rules.some(r=>r.kind===schedule)) && !searchOpen && !document.activeElement?.closest?.('#flowRoot input, #flowRoot select'))paint();
-    else if(refresh && ['Dashboard','Tasks','Calendar','CRM'].includes(currentPage) && !searchOpen)show(currentPage);
+    if(currentPage==='Automations' && (refresh || supportedRules().some(r=>r.kind===schedule)) && !searchOpen && !document.activeElement?.closest?.('#flowRoot input, #flowRoot select'))paint();
+    else if(refresh && ['Dashboard','Tasks','Calendar'].includes(currentPage) && !searchOpen)show(currentPage);
   }
 
 
@@ -237,8 +219,6 @@ window.Workflows=(()=>{
     task:'M7 5H4v16h16V5h-3M8 3h8v4H8zM8 14l3 3 5-6',
     clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2',
     bell:'M5 17v-7a7 7 0 0 1 14 0v7M3 17h18M10 20a2 2 0 0 0 4 0',
-    contact:'M15 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M3 21a8 7 0 0 1 16 0M18 11h5M20.5 8.5v5',
-    deal:'M3 7h18v13H3zM8 7V3h8v4M3 12q9 4 18 0M12 12v3',
     flag:'M5 21V4q3-2 7 0t7 0v10q-3 2-7 0t-7 0',
     run:'M4 4v16h17M7 15l4-5 4 3 5-8',
     find:'M17 10A7 7 0 1 1 3 10a7 7 0 1 1 14 0M15 15l6 6',
@@ -247,7 +227,7 @@ window.Workflows=(()=>{
     play:'M6 3 20 12 6 21z',pause:'M8 5v14M16 5v14'
   };
   const icon=k=>`<svg width="17" height="17" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[k]}"/></svg>`;
-  const sourceIcon=k=>k===schedule?'clock':[stage,missing].includes(k)?'deal':k===contacts?'contact':k===evaluated?'run':
+  const sourceIcon=k=>k===schedule?'clock':k===evaluated?'run':
     [events,upcoming].includes(k)?'calendar':'task';
   const actionIcon=r=>r.action===task?'task':r.action===event?'calendar':r.action===raise?'flag':'bell';
   const btn=(cmd,label,id='',symbol='',style='')=>`<button type="button" class="wf-btn ${style}" data-flow="${cmd}" data-id="${esc(id)}">${symbol?icon(symbol):''}${esc(label)}</button>`;
@@ -267,7 +247,7 @@ window.Workflows=(()=>{
     return `<div class="wf-section"><div><h3>${starter?'Start with a template':'Templates'}</h3>
       <p>Choose one to customize the trigger and preview the action.</p></div>
       ${starter?btn('tab','All templates','Templates','arrow','wf-link'):''}</div>
-      <div class="wf-grid">${templates.slice(0,starter?6:templates.length).map(templateCard).join('')}</div>`;
+      <div class="wf-grid">${templates.slice(0,starter?3:templates.length).map(templateCard).join('')}</div>`;
   }
   function card(r,seen){
     const p=plan(r,new Date(),seen),count=p.pending.length;
@@ -285,7 +265,7 @@ window.Workflows=(()=>{
   const noMatches=()=>`<div class="wf-empty"><h3>No matching results</h3>${btn('clear','Reset filters','','','wf-link')}</div>`;
   function ruleList(){
     const seen=new Set(history().map(x=>x.sourceKey));
-    const rows=state.rules.filter(r=>(ui.filter==='All rules'||(ui.filter==='Active'?r.enabled:!r.enabled)) &&
+    const rows=supportedRules().filter(r=>(ui.filter==='All rules'||(ui.filter==='Active'?r.enabled:!r.enabled)) &&
       [r.title,describe(r),action(r)].some(s=>safe(s).toLowerCase().includes(ui.query.trim().toLowerCase())));
     return rows.map(r=>card(r,seen)).join('')||noMatches();
   }
@@ -294,9 +274,9 @@ window.Workflows=(()=>{
     return Number.isFinite(d.getTime())?d.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
   }
   function historyList(){
-    if(!history().length)return `<div class="wf-empty">${icon('clock')}<h3>No actions yet</h3>
+    if(!visibleHistory().length)return `<div class="wf-empty">${icon('clock')}<h3>No actions yet</h3>
       <p>Created tasks, calendar events and priority changes will appear here. Reminders stay on the dashboard.</p></div>`;
-    const list=history().filter(a=>[a.title,a.description,a.source].some(s=>safe(s).toLowerCase().includes(ui.query.trim().toLowerCase())));
+    const list=visibleHistory().filter(a=>[a.title,a.description,a.source].some(s=>safe(s).toLowerCase().includes(ui.query.trim().toLowerCase())));
     return list.length?`<div class="wf-history">${list.slice(0,ui.limit).map(a=>{
       const isEvent=a.action===event;
       const exists=(isEvent?state.events:state.tasks).some(v=>v.id===a.resultId);
@@ -307,8 +287,8 @@ window.Workflows=(()=>{
   }
   function listBody(){
     const rules=ui.tab==='Rules';
-    if(rules&&!state.rules.length)return gallery(true);
-    if(!rules&&!history().length)return historyList();
+    if(rules&&!supportedRules().length)return gallery(true);
+    if(!rules&&!visibleHistory().length)return historyList();
     return `<div class="wf-tools"><label>${icon('find')}<input type="search" id="wfSearch" aria-label="Search ${ui.tab}" placeholder="Search ${ui.tab.toLowerCase()}…" value="${esc(ui.query)}"></label>
       ${rules?`<select aria-label="Filter by status" id="wfFilter">${options(['All rules','Active','Paused'],ui.filter)}</select>`:''}</div>
       <div id="wfList">${rules?ruleList():historyList()}</div>`;
@@ -317,10 +297,10 @@ window.Workflows=(()=>{
     if(!session||currentPage!=='Automations')return;
     if(!ui)reset();
     ui.limit??=50;
-    const activeCount=state.rules.filter(r=>r.enabled).length;
-    const runCount=history().filter(x=>x.day===dayKey()).length;
+    const activeCount=supportedRules().filter(r=>r.enabled).length;
+    const runCount=visibleHistory().filter(x=>x.day===dayKey()).length;
     const matched=reminders().reduce((n,r)=>n+r.items.length,0);
-    const info=[[activeCount,'Active rules'],[state.rules.length-activeCount,'Paused'],[matched,'Reminder matches'],[runCount,'Actions today']];
+    const info=[[activeCount,'Active rules'],[supportedRules().length-activeCount,'Paused'],[matched,'Reminder matches'],[runCount,'Actions today']];
     content.innerHTML=`<section id="flowRoot" aria-label="Automations">
       <div class="wf-header"><div><div class="eyebrow">WORKSPACE</div><h2>Automations</h2></div>
         <div class="wf-actions">${btn('review','Check now','','play')+btn('new','New automation','','add','wf-primary')}</div></div>
@@ -344,7 +324,7 @@ window.Workflows=(()=>{
   function itemDescription(m,r){
     if(m.reason)return m.reason;
     if(r.action===raise)return 'Set priority to High';
-    if(m.output)return m.output.title+' · '+m.output.due+(r.action===event?' at '+r.time:m.crmRef?' · CRM follow-up':' · '+r.priority);
+    if(m.output)return m.output.title+' · '+m.output.due+(r.action===event?' at '+r.time:' · '+r.priority);
     return [m.meta,m.project].filter(Boolean).join(' · ')||'Dashboard reminder';
   }
   function results(r,p,limit=5,links=false){
@@ -354,7 +334,7 @@ window.Workflows=(()=>{
     const sub=rows.length?'':r.kind===schedule?'No occurrence is due right now.':'No records match yet.';
     return `<div class="wf-preview"><strong>${p.rows.length} matching${isWriting(r)?' · '+textCount(n,'action')+' ready':''}</strong>
       ${rows.slice(0,limit).map(m=>`<div class="wf-item">
-        ${links && ['task','event','deal','contact'].includes(m.type)?btn(m.type,m.title,m.row.id,'','wf-link'):`<b>${esc(m.title)}</b>`}
+        ${links && ['task','event'].includes(m.type)?btn(m.type,m.title,m.row.id,'','wf-link'):`<b>${esc(m.title)}</b>`}
         <span>${esc(itemDescription(m,r))}</span></div>`).join('')}
       ${rows.length>limit?`<small>And ${rows.length-limit} more</small>`:''}
       ${sub?`<small>${sub}</small>`:''}
@@ -372,8 +352,6 @@ window.Workflows=(()=>{
       ${field('Automation name','ruleTitle',r.title,'text','required maxlength="120" placeholder="Name this rule"')}
       <h4>When</h4>
       ${selectField('Trigger','ruleType',triggers,r.kind)}
-      ${group('wfStageBox',selectField('Stage','wfStage',stages,r.stage))}
-      ${group('wfContactBox',selectField('Contact status','wfStatus',[...new Set([...sortedStatus(),r.status])],r.status))}
       ${group('wfDaysBox',field('Days ahead, starting tomorrow','wfDays',r.days,'number','required min="1" max="365"'))}
       ${group('wfScheduleBox',pair(selectField('Repeat','wfInterval',intervals,r.interval),field('Start time','wfStart',r.start,'time','required'))+
         group('wfWeekBox',selectField('Day of week','wfWeekday',days,r.weekday))+
@@ -395,7 +373,7 @@ window.Workflows=(()=>{
   }
   function read(id){
     return {id,title:value('ruleTitle'),kind:value('ruleType'),enabled:$('wfEnabled').checked,action:value('wfAction'),
-      days:Number(value('wfDays')),stage:value('wfStage'),status:value('wfStatus'),projectId:value('wfProject'),
+      days:Number(value('wfDays')),projectId:value('wfProject'),
       contains:value('wfContains'),interval:value('wfInterval'),weekday:value('wfWeekday'),start:value('wfStart'),
       pattern:value('wfPattern'),delay:Number(value('wfDelay')),time:value('wfTime'),priority:value('wfPriority'),target:value('wfTarget')};
   }
@@ -404,7 +382,7 @@ window.Workflows=(()=>{
     if(a.options.length!==allowed.length)a.innerHTML=options(allowed,a.value);
     const r=read(id);
     for(const [box,visible] of Object.entries({
-      Stage:k===stage,Contact:k===contacts,Days:[soon,upcoming].includes(k),Schedule:k===schedule,
+      Days:[soon,upcoming].includes(k),Schedule:k===schedule,
       Week:k===schedule&&r.interval==='Weekly',Project:usesProject(k),Query:k!==schedule,
       Output:[event,task].includes(r.action),Priority:r.action===task,Time:r.action===event
     })){
@@ -413,8 +391,7 @@ window.Workflows=(()=>{
     }
     $('wfTokens').textContent='Use {name}, {date} or {project}'+(k===evaluated?' or {epoch}':'')+' to insert values.';
     $('wfExplanation').textContent=!isWriting(r)?'Current matches appear on the dashboard and in Notifications.':
-      'Runs once per match. Generated items cannot trigger more changes.'+
-      (r.action===task && [stage,missing,contacts,follow].includes(k)?' Tasks link to the CRM record.':'');
+      'Runs once per match. Generated items cannot trigger more changes.';
     if(k===evaluated)$('wfExplanation').textContent+=' Matches evaluations saved in ML Studio. Live Training Monitor data stays private.';
     const p=plan(r);
     $('wfLive').innerHTML=results(r,p,3);
@@ -433,7 +410,8 @@ window.Workflows=(()=>{
     go();
   }
   function editor(id,template){
-    const old=state.rules.find(r=>r.id===id);
+    const old=supportedRules().find(r=>r.id===id);
+    if(id && !old)return;
     const r={...defaultRule(),id:uid('rule'),...template,...old};
     form(old?'Edit automation':'New automation',fields(r),'Save automation',()=>commit(read(r.id),old));
     const refresh=()=>updateEditor(r.id);
@@ -441,7 +419,7 @@ window.Workflows=(()=>{
     refresh();
   }
   function preview(id,resume=false){
-    const r=state.rules.find(x=>x.id===id);if(!r)return;
+    const r=supportedRules().find(x=>x.id===id);if(!r)return;
     const p=plan(r),count=Math.min(batchLimit,p.pending.length);
     const canRun=!p.error&&(resume||count>0);
     const label=resume?'Enable automation':count?'Run '+count+' now':'Close';
@@ -467,7 +445,7 @@ window.Workflows=(()=>{
       });
   }
   function toggle(id){
-    const r=state.rules.find(v=>v.id===id);if(!r)return;
+    const r=supportedRules().find(v=>v.id===id);if(!r)return;
     if(!r.enabled && isWriting(r)){preview(id,true);return}
     r.enabled=!r.enabled;
     logChange((r.enabled?'Enabled':'Paused')+' automation · '+r.title);
@@ -478,7 +456,7 @@ window.Workflows=(()=>{
     const n=check();
     if(n)save(false);
     else{
-      const held=state.rules.filter(r=>r.enabled&&isWriting(r)&&plan(r).pending.length>batchLimit).length;
+      const held=supportedRules().filter(r=>r.enabled&&isWriting(r)&&plan(r).pending.length>batchLimit).length;
       const count=badge();
       notify('Checked active rules',held?'Review large batches in Preview.':count?count+' reminder matches. No new actions.':'No new actions or reminders.');
     }
@@ -488,7 +466,6 @@ window.Workflows=(()=>{
     if($('editDialog').open)$('editDialog').close();
     if(kind==='task')editTask(id);
     else if(kind==='event')editEvent(id);
-    else window.CRM?.fromSearch(kind+':'+id);
   }
   document.addEventListener('click',e=>{
     if(!session||busy)return;
@@ -504,11 +481,11 @@ window.Workflows=(()=>{
       case 'review':checkNow();break;
       case 'clear':go(ui.tab);break;
       case 'more':ui.limit+=50;$('wfList').innerHTML=historyList();break;
-      case 'task':case 'event':case 'deal':case 'contact':openItem(cmd,id);break;
+      case 'task':case 'event':openItem(cmd,id);break;
     }
   });
   document.addEventListener('input',e=>{if(session&&e.target.id==='wfSearch'){ui.query=e.target.value;updateList()}});
   document.addEventListener('change',e=>{if(session&&e.target.id==='wfFilter'){ui.filter=e.target.value;updateList()}});
-  return {paint,reset,check,tick,editor,preview,toggle,plan,reminders,summary};
+  return {supportedRules,paint,reset,check,tick,editor,preview,toggle,plan,reminders,summary};
 })();
 

@@ -1,7 +1,7 @@
-"""Offline UI coverage for rules, preview, CRM, scheduling and account storage."""
+"""Offline UI coverage for rules, preview, task creation, scheduling and account storage."""
 import os
 from playwright.sync_api import sync_playwright
-from crm_browser import page, capture, URL
+from console_browser import page, capture, URL
 
 def check(browser):
     p,errors=page(browser,1440)
@@ -16,31 +16,25 @@ def check(browser):
         p.wait_for_selector('#editDialog',state='hidden')
     def nav(name):
         query('#nav [data-page="'+name+'"]').click()
-    def template(i):
+    def template(name):
         click('Templates')
-        query('[data-flow=use][data-id="'+str(i)+'"]').click()
+        query('[data-flow=use]').filter(has_text=name).click()
     def state(expr):
         return p.evaluate('() => '+expr)
     capture(p,'flow-templates')
-    template(0)
+    template('Prepare for meetings')
     assert '0 matching' in p.inner_text('#wfLive')
     save_form()
     assert state('state.rules.length')==1
-    nav('CRM')
-    click('New contact','#crmRoot')
-    p.fill('#crmName','Ada Brooks')
-    p.fill('#crmCompany','Aster Labs')
+    nav('Calendar')
+    click('+ Event','#content')
+    p.fill('#eventTitle','Design review')
+    p.fill('#eventDate',state('dateOffset(1)'))
+    p.fill('#eventTime','11:00')
     save_form()
-    click('Deal','#crmRoot')
-    p.fill('#crmName','Expansion')
-    p.fill('#crmValue','8200')
-    save_form()
-    assert state('state.tasks.length')==0
-    p.select_option('.cr-stage',label='Proposal')
     assert state('state.tasks.length')==1
-    assert state("state.tasks[0].crmRef==='deal:'+state.crmDeals[0].id")
-    assert state('state.tasks[0].due===dateOffset(2)')
-    assert 'Follow up on Expansion' in p.inner_text('#crmRoot')
+    assert state("state.tasks[0].title==='Prepare for Design review'")
+    assert state('state.tasks[0].due===isoDay()')
     nav('Automations')
     click('Preview')
     assert 'Already ran' in p.inner_text('#editorForm')
@@ -52,14 +46,14 @@ def check(browser):
     query('[data-flow=toggle]').click()
     save_form()
     assert state('state.rules[0].enabled') and state('state.tasks.length')==1
-    template(2)
+    template('Plan the week')
     p.select_option('#wfInterval',label='Daily')
     p.fill('#wfStart','00:00')
     p.fill('#wfPattern','Focus {date}')
     assert '1 action ready' in p.inner_text('#wfLive')
     p.uncheck('#wfEnabled')
     save_form()
-    assert state('state.events.length')==0
+    assert state('state.events.length')==1
     click('Preview')
     assert 'Focus ' in p.inner_text('#editorForm')
     save_form()
@@ -82,7 +76,7 @@ def check(browser):
     p.fill('#ruleTitle','Today’s meetings')
     save_form()
     assert state('state.rules[0].title')=='Today’s meetings'
-    template(1)
+    template('Review an evaluation')
     save_form()
     p.evaluate("""()=>{
       state.mlRuns=[{id:'run01',name:'Trial A',status:'Evaluated',projectId:'',epoch:12}];
@@ -93,7 +87,7 @@ def check(browser):
     p.reload()
     p.wait_for_selector('#flowRoot')
     assert state('state.automationRuns.length')==3
-    assert state('state.tasks.length')==2 and state('state.events.length')==1
+    assert state('state.tasks.length')==2 and state('state.events.length')==2
     capture(p,'flow-rules')
     p.select_option('#wfFilter',label='Paused')
     assert query('.wf-rule').count()==1
@@ -105,7 +99,7 @@ def check(browser):
     click('Open task')
     assert p.input_value('#taskName')=='Review Trial A · epoch 12'
     click('Cancel','#editDialog')
-    p.fill('#wfSearch','Expansion')
+    p.fill('#wfSearch','Design review')
     assert query('.wf-entry').count()==1
     for width in (1050,768,390,320):
         p.set_viewport_size({'width':width,'height':770})
