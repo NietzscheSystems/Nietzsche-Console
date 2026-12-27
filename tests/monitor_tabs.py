@@ -4,7 +4,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
-BASE = 'https://nietzscheproductions.github.io/Nietzsche-OS/browser/'
+BASE = 'https://nietzschesystems.github.io/Nietzsche-Workspace/browser/'
 MONITOR = 'https://nietzsche-training-monitor.usa-groups-9315.chatgpt.site/'
 LOOKALIKE = 'https://other-monitor.test/'
 

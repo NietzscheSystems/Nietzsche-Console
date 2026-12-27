@@ -1,6 +1,6 @@
 'use strict';
 // Native transport: no iframe, popup, or third-party sign-in. The existing
-// Nietzsche OS session authorizes an encrypted read of the private mirror.
+// Nietzsche Console session authorizes an encrypted read of the private mirror.
 window.MonitorPage=(()=>{
  const endpoint='https://sfo.cloud.appwrite.io/v1/functions/read_monitor/executions';
  const project='6b2eadf700176acc655c';
@@ -8,7 +8,7 @@ window.MonitorPage=(()=>{
  const allowed=new Set(['/api/snapshot','/api/live','/api/history']);
  let mounted=null;
  const response=(ok,status,data)=>({ok,status,json:async()=>data});
- const authError=()=>response(false,401,{status:'reauthentication_required',message:'Sign in to Nietzsche OS with your verified owner account, then select Refresh.',connect:true});
+ const authError=()=>response(false,401,{status:'reauthentication_required',message:'Sign in to Nietzsche Console with your verified owner account, then select Refresh.',connect:true});
  const unavailable=(message='Private data connection interrupted. Retrying automatically.')=>response(false,502,{status:'connection_unavailable',message});
  const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
  function encode(bytes){let s='';const b=new Uint8Array(bytes);for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)}

@@ -1,4 +1,4 @@
-# Nietzsche OS cloud setup
+# Nietzsche Console cloud setup
 
 GitHub Pages serves the browser app. The existing site uses Appwrite for email codes, identity and workspace storage. Supabase is separate and is not queried by the site.
 

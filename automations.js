@@ -377,7 +377,7 @@ window.Workflows=(()=>{
       ${group('wfDaysBox',field('Days ahead, starting tomorrow','wfDays',r.days,'number','required min="1" max="365"'))}
       ${group('wfScheduleBox',pair(selectField('Repeat','wfInterval',intervals,r.interval),field('Start time','wfStart',r.start,'time','required'))+
         group('wfWeekBox',selectField('Day of week','wfWeekday',days,r.weekday))+
-        '<small>Runs once on each scheduled day, at or after this local time while Nietzsche OS is open. Missed days are skipped.</small>')}
+        '<small>Runs once on each scheduled day, at or after this local time while Nietzsche Console is open. Missed days are skipped.</small>')}
       ${group('wfProjectBox',projectField('Source project','wfProject','All projects',r.projectId))}
       ${group('wfQueryBox',field('Name or title contains (optional)','wfContains',r.contains,'text','maxlength="120" placeholder="Any text"'))}
       <h4>Then</h4>

@@ -243,27 +243,27 @@ test('signed in notes, ledger, file contents, and reminders persist',async()=>{
   assert.equal(b.run('state.files[0].text'),'first line');assert.equal(b.run('state.rules[0].title'),'Plan');
 });
 
-test('Nietzsche AI opens a static Coming soon page without workspace changes',async()=>{
+test('Model research explains the internal program without launching a provider or changing the workspace',async()=>{
   const api=fake(),a=await api.start();
   const before=a.run('JSON.stringify(state)');
   a.show('AI');
-  assert.equal(a.run('crumb.textContent'),'Nietzsche AI');
+  assert.equal(a.run('crumb.textContent'),'Model research');
   const html=a.run('content.innerHTML');
-  assert.match(html,/<h2[^>]*>Coming soon<\/h2>/);
+  assert.match(html,/<h2[^>]*>Internal research<\/h2>/);
   assert.doesNotMatch(html,/<(?:a|button|input|textarea|select|form|iframe|script)\b|\bon\w+=/i);
   assert.equal(a.run('JSON.stringify(state)'),before);
   assert.equal(api.writes.length,0);
-  a.show('Notes');assert.doesNotMatch(a.run('content.innerHTML'),/Coming soon/);
+  a.show('Notes');assert.doesNotMatch(a.run('content.innerHTML'),/Internal research/);
   a.show('AI');assert.equal(a.run('content.innerHTML'),html);
   await a.signOut();a.show('AI');
   assert.equal(a.run('content.innerHTML'),'');
 });
 
-test('Research uses the AI placeholder on demand without launching a browser or saving', async()=>{
+test('Research displays its own placeholder on demand without launching a browser or saving', async()=>{
   const api=fake(),a=await api.start();
   const before=a.run('JSON.stringify(state)');
   a.show('AI');
-  const expected=a.run('content.innerHTML').replace('Nietzsche AI','Research');
+  const modelPage=a.run('content.innerHTML');
   const get=a.document.getElementById;
   get('labArea').clientWidth=1200;
   // The sandbox normally creates missing nodes on lookup. Model a closed window.
@@ -277,7 +277,7 @@ test('Research uses the AI placeholder on demand without launching a browser or 
   a.Studio.open('web');
   assert.ok(mounted);
   const html=get('body-web').innerHTML;
-  assert.equal(html,expected);
+  assert.notEqual(html,modelPage);
   assert.match(html,/>Research<.*\s+<h2>Coming soon<\/h2>/);
   assert.doesNotMatch(html,/<(?:a|button|input|form|iframe|script)\b/i);
   assert.equal(a.run('JSON.stringify(state)'),before);

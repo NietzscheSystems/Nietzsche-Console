@@ -1,4 +1,4 @@
-// Nietzsche OS CRM. All persisted fields are flat workspace records.
+// Nietzsche Console CRM. All persisted fields are flat workspace records.
 // A crmRef identifies one contact, company or deal by stable ID, never by label.
 window.CRM = (() => {
   'use strict';

@@ -229,7 +229,7 @@ window.Studio=(()=>{
   // Serve the previous window in older shells without routing back to show().
   function legacyMonitor(el){
     if(!window.Sites?.monitorURL){
-      el.textContent='Reload Nietzsche OS to update the Training Monitor.';
+      el.textContent='Reload Nietzsche Console to update the Training Monitor.';
       return;
     }
     if(Sites.native){
@@ -277,7 +277,7 @@ window.Studio=(()=>{
       }))notify('Use a valid HTTP or HTTPS address');
     };
     el.querySelectorAll('[data-link]').forEach(b=>b.onclick=()=>launch(b.dataset.link));
-    get('visitStart').onclick=()=>launch('https://nietzscheproductions.github.io/Nietzsche-OS/browser/');
+    get('visitStart').onclick=()=>launch(new URL('browser/',document.baseURI).href);
     get('labSearch').onsubmit=e=>{
       e.preventDefault();const q=value('researchUrl');if(!q)return;
       if(/^[a-z][\w+.-]*:/i.test(q))launch(q);

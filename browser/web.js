@@ -55,7 +55,7 @@ window.WebViews=(()=>{
       const area=node('div',null,'helpArea'),card=node('section',null,'viewCard');
       const label=node('strong','NIETZSCHE   /   RESEARCH');
       const actions=node('div',null,'viewActions');
-      card.append(label,node('h2',isMonitor?'Private training monitor':u.hostname),node('p',isMonitor?message+' The monitor uses a separate ChatGPT sign-in; Nietzsche OS never reads or copies its training data.':message),actions);
+      card.append(label,node('h2',isMonitor?'Private training monitor':u.hostname),node('p',isMonitor?message+' The monitor uses a separate ChatGPT sign-in; Nietzsche Console never reads or copies its training data.':message),actions);
       area.append(card);panel.append(area);
       if(other)actions.append(button('Review '+other.host,()=>navigate(other.origin+'/',true),'pill'));
       if(canFrame)actions.append(button(isMonitor?'Reload inside Nietzsche':'Try in tab',embed));

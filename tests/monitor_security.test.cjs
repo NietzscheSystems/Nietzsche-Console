@@ -14,7 +14,7 @@ function fixture(){
     }
     all.push(e);return e;
   }
-  const views=element('section'),ctx=vm.createContext({URL,location:{origin:'https://nietzscheproductions.github.io'},document:{getElementById:()=>views,createElement:element},Sites:{monitorURL:url},window:{frameElement:{id:'monitorBrowser'}}});
+  const views=element('section'),ctx=vm.createContext({URL,location:{origin:'https://nietzschesystems.github.io'},document:{getElementById:()=>views,createElement:element},Sites:{monitorURL:url},window:{frameElement:{id:'monitorBrowser'}}});
   vm.runInContext(read('browser/web.js'),ctx);return {ctx,all,views};
 }
 test('only exact private monitor origin gets same-origin in its isolated sandbox',()=>{

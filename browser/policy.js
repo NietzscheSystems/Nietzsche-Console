@@ -4,7 +4,8 @@
 window.Sites=(()=>{
   const key='nietzsche.siteApprovals.v1';
   const native=!!(location.protocol==='file:'&&window.webkit?.messageHandlers?.nietzsche)||navigator.userAgent.includes('NietzscheStudio/');
-  const own='https://nietzscheproductions.github.io';
+  const own='https://nietzschesystems.github.io';
+  const root=new URL('../',document.currentScript.src).pathname;
   const monitorURL='https://nietzsche-training-monitor.usa-groups-9315.chatgpt.site/';
   function read(){
     try{const a=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(a)?a.filter(s=>{try{return (new URL(s)).origin===s&&/^https?:/.test(s)}catch{return false}}):[]}catch{return []}
@@ -30,7 +31,7 @@ window.Sites=(()=>{
     let u;
     try{u=new URL(raw)}catch{return false}
     if(!['https:','http:'].includes(u.protocol)||!u.host||u.username||u.password)return false;
-    const first=u.origin===own && (u.pathname==='/Nietzsche-OS/'||u.pathname==='/Nietzsche-OS/browser/');
+    const first=u.origin===own && (u.pathname===root||u.pathname===root+'browser/');
     if(native||first||read().includes(u.origin)){open(u.href);return true}
     const d=box('Open this site?',u.origin);
     d.append(el('small',(u.protocol==='http:'?'This connection uses unencrypted HTTP. ':'')+'Open once lets you visit this site now. Always allow remembers this exact site and port in this browser.'));

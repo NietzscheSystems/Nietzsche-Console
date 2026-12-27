@@ -8,7 +8,7 @@ function fixture(){
  let request,refreshConnection,disposed=0,now=100000,jwtCalls=0,serverResult={ok:true,status:200,data:{status:'success',snapshot:{status:'success',revision:'a'.repeat(64),models:[]},live:{status:'success',heartbeat:{epoch:12,status:'training',updated_at:new Date(now).toISOString()}}}};
  class FakeDate extends Date{static now(){return now}}
  function node(tag){const e={tag,children:[],isConnected:true,append(...xs){xs.forEach(x=>x.parent=this);this.children.push(...xs)},remove(){this.isConnected=false;if(this.parent)this.parent.children=this.parent.children.filter(x=>x!==this)}};all.push(e);return e}
- const ctx=vm.createContext({URL,Date:FakeDate,TextEncoder,TextDecoder,atob,btoa,AbortController,setTimeout,clearTimeout,location:{origin:'https://nietzscheproductions.github.io'},
+ const ctx=vm.createContext({URL,Date:FakeDate,TextEncoder,TextDecoder,atob,btoa,AbortController,setTimeout,clearTimeout,location:{origin:'https://nietzschesystems.github.io'},
    crypto:{getRandomValues:b=>b.fill(7),subtle:{importKey:async()=>({}),generateKey:async()=>({}),exportKey:async()=>new Uint8Array(32),encrypt:async(alg,key,bytes)=>{if(alg.name==='AES-GCM')encryptedInputs.push(new TextDecoder().decode(bytes));return new Uint8Array(40).buffer},decrypt:async()=>new TextEncoder().encode(JSON.stringify(serverResult))}},
    fetch:async(url,options)=>{posts.push({url,options});return {ok:true,json:async()=>({status:'completed',responseStatusCode:200,responseBody:JSON.stringify({v:1,iv:'AA==',body:'AA=='})})}},
    session:{remote:{account:{createJWT:async()=>{jwtCalls++;return{jwt:'fixture-owner-token-not-a-real-credential'}}}}},cloud:{user:{id:'fixture'}},document:{createElement:node,getElementById:()=>content}});
