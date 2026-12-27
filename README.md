@@ -12,13 +12,13 @@ Use the dedicated Training Monitor for live results. Opening ML Studio leaves th
 
 ## Sign in
 
-[Open Nietzsche Console on GitHub Pages](https://nietzschesystems.github.io/Nietzsche-Workspace/)
+[Open Nietzsche Console on GitHub Pages](https://nietzschesystems.github.io/Nietzsche-Console/)
 
 Enter your email address and select **Send sign-in code**. Type the six digits from your email into Nietzsche Console. The same email opens the same workspace on another device. A new account starts with an empty workspace. Use **Account → Sign out** when you finish on a shared device.
 
 ## Automations
 
-[Open Automations](https://nietzschesystems.github.io/Nietzsche-Workspace/?v=2190#automations) and select a template or **New automation**. Choose a trigger and action, then review the live preview. Clear **Enable on save** to keep a rule paused. Existing reminders continue to work. Templates stay inactive until you save and enable them.
+[Open Automations](https://nietzschesystems.github.io/Nietzsche-Console/?v=2190#automations) and select a template or **New automation**. Choose a trigger and action, then review the live preview. Clear **Enable on save** to keep a rule paused. Existing reminders continue to work. Templates stay inactive until you save and enable them.
 
 - Match task deadlines or completions, calendar dates, deal stages, deals without open follow-ups, contact statuses, due CRM follow-ups or evaluated runs saved in ML Studio. The live Training Monitor feed stays separate. Filter by text or source project where available.
 - Show a reminder on the dashboard, create a task, schedule an event or raise an open task’s priority. A task created for a CRM record is a linked follow-up. Task and event titles accept `{name}`, `{date}`, `{project}` and, for saved evaluations, `{epoch}`. Tasks are created immediately with the selected due date.
@@ -29,7 +29,7 @@ A rule acts once per matching record and occurrence, such as a due date, deal st
 
 ## CRM
 
-[Open CRM](https://nietzschesystems.github.io/Nietzsche-Workspace/?v=2190#crm) after signing in. Each account uses its existing private workspace. Older contacts keep their details and custom statuses. Matching company names are grouped without regard to case or extra spaces.
+[Open CRM](https://nietzschesystems.github.io/Nietzsche-Console/?v=2190#crm) after signing in. Each account uses its existing private workspace. Older contacts keep their details and custom statuses. Matching company names are grouped without regard to case or extra spaces.
 
 1. Choose **New contact** or **Import CSV**. Type a company name to create it or choose an existing one. Open a contact or company to edit it, review related deals, record a call, email, meeting or note, and schedule a follow-up. You can also find records with Command-K or Ctrl-K.
 2. Choose **New deal**, link a contact or company, and enter a USD value. Drag a deal between open stages or use its stage menu to mark it won or lost. **Pipeline → List** includes closed deals. Stage changes set a default probability, which you can adjust in **Edit** for an open deal. Forecast adds each open amount multiplied by its probability. Win rate uses only closed deals. These metrics cover the whole workspace. Deal values do not create Finance entries.
@@ -41,20 +41,20 @@ For contact import, use a comma-separated file with a header row and a Name colu
 
 ## ML Studio
 
-[Open the desktop](https://nietzschesystems.github.io/Nietzsche-Workspace/#studio) or select **Studio** after signing in. Start in Personal lab or use **+** to create a project. Its records belong to your account. Use the dock to switch tools. Drag a window by its title bar, resize from its lower corner or use **Arrange**. On a phone, each tool fills the desktop.
+[Open the desktop](https://nietzschesystems.github.io/Nietzsche-Console/#studio) or select **Studio** after signing in. Start in Personal lab or use **+** to create a project. Its records belong to your account. Use the dock to switch tools. Drag a window by its title bar, resize from its lower corner or use **Arrange**. On a phone, each tool fills the desktop.
 
-- **Runs** shows saved experiments for the selected project. Use the separate [Training Monitor](https://nietzschesystems.github.io/Nietzsche-Workspace/#monitor) tab for live progress and checkpoints. The Studio dock shortcut opens that tab.
+- **Runs** shows saved experiments for the selected project. Use the separate [Training Monitor](https://nietzschesystems.github.io/Nietzsche-Console/#monitor) tab for live progress and checkpoints. The Studio dock shortcut opens that tab.
 - **Compare** lists saved runs from the current project. Changes appear for two distinct runs with matching, nonempty evaluation set and tokenizer IDs. Confirm the scoring method and test examples yourself. Accuracy changes are in percentage points.
 - **Log run** records a planned, running, paused or evaluated experiment. Import a JSON evaluation and review the selected epoch before saving. The importer accepts a single object or a report containing rows or scores. Use fractions for accuracy, percentages for accuracy_percent, and JSON numbers for loss and perplexity. No prompts, raw reports or weights are uploaded by the importer. Checkpoint references and dataset IDs visible in the form are part of the saved record.
 - **Datasets** records source paths, versions and split notes. **Lab book** keeps observations tied to a project.
 - **Research** stays in the Studio dock and shows **Coming soon**. Opening it leaves your workspace and bookmarks unchanged.
 - **Training Monitor** renders the actual dashboard in the Nietzsche Console page. It reads projected metrics from the separate private Nietzsche Training Monitor Appwrite project using the existing verified Console owner session. Function requests and replies are encrypted end to end; no account keys, report data, connection frames or popups are embedded in public source. Live data checks are every five seconds while active, with slower checks when idle to conserve the free plan. The source heartbeat timestamp and saved report results are preserved independently.
 
-If a cached monitor fails to open, reload [Nietzsche Console](https://nietzschesystems.github.io/Nietzsche-Workspace/?v=2190#monitor). Keep the browser’s site data so pending drafts remain available.
+If a cached monitor fails to open, reload [Nietzsche Console](https://nietzschesystems.github.io/Nietzsche-Console/?v=2190#monitor). Keep the browser’s site data so pending drafts remain available.
 
 ### Browsing controls
 
-[Open the standalone browser](https://nietzschesystems.github.io/Nietzsche-Workspace/browser/) to browse sites or access existing bookmarks. Choose **+** to open a tab or use the star to bookmark the starting link. Reloading or closing the browser ends those tabs.
+[Open the standalone browser](https://nietzschesystems.github.io/Nietzsche-Console/browser/) to browse sites or access existing bookmarks. Choose **+** to open a tab or use the star to bookmark the starting link. Reloading or closing the browser ends those tabs.
 
 **Open once** allows a visit. **Always allow** remembers that exact scheme, hostname and port. Use **Sites → Forget** to ask again on the next visit. Approvals, bookmarks and search preferences stay in this browser profile and are shared by people using it. Avoid saving private links on a shared computer. Web search starts with Bing unless you have a saved preference. The start page also offers Wikipedia, Google and DuckDuckGo.
 
@@ -62,7 +62,7 @@ If a cached monitor fails to open, reload [Nietzsche Console](https://nietzsches
 - Other sites can disable embedding. GitHub and Hugging Face offer optional public repository or model searches here. Submitting one sends the query to the indicated catalog after site approval. The full sites, Colab, Kaggle and some search engines may require an external browser. Choose **Open externally** only if you want to leave Nietzsche.
 - Some blocked pages look blank because browsers hide loading details. Use **Page not showing?** to see options. Sign-in, storage, pop-ups and downloads can be limited inside tabs. The address bar, history, reload, star and external link refer to the addresses opened through Nietzsche. Links followed inside another site's page can change its contents without reporting the new URL.
 
-The experimental [Mac browser branch](https://github.com/NietzscheSystems/Nietzsche-Workspace/tree/browser-preview) adds top-level site checks inside its own WebKit tabs. A one-time approval covers that tab’s current visit. The checks do not filter subresources or replace network controls.
+The experimental [Mac browser branch](https://github.com/NietzscheSystems/Nietzsche-Console/tree/browser-preview) adds top-level site checks inside its own WebKit tabs. A one-time approval covers that tab’s current visit. The checks do not filter subresources or replace network controls.
 
 ## How access works
 

@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 from crm_browser import STUB
 
 ROOT = Path(__file__).resolve().parents[1]
-SITE = 'https://nietzschesystems.github.io/Nietzsche-Workspace/'
+SITE = 'https://nietzschesystems.github.io/Nietzsche-Console/'
 def check(browser):
     context=browser.new_context(viewport={'width':1280,'height':820})
     context.add_init_script(STUB)
