@@ -192,7 +192,7 @@ button.metric{color:inherit;text-align:left}
 #gate #gateError{margin:16px 0;color:#ffb3a9;font-size:13px}
 #loginCode{font-size:22px!important;letter-spacing:.45em;text-align:center}
 .textlink{background:transparent;border:0;color:var(--gold2);margin-top:9px}
-.brand:after{content:'V2.20.0'}
+.brand:after{content:'V2.21.0'}
 @media(max-width:540px){#gate{padding:18px}.auth-pad{padding:24px}.auth-wrap{padding:24px 0 40px}.auth-card{min-width:0}#gateTitle{font-size:25px}.auth-wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style>
@@ -217,9 +217,10 @@ button.metric{color:inherit;text-align:left}
 <link rel="stylesheet" href="studio.css?v=2171">
 <script src="browser/policy.js?v=2190"></script>
 <script src="studio.js?v=2190"></script>
-<link rel="stylesheet" href="monitor-page.css?v=2180">
+<link rel="stylesheet" href="monitor-page.css?v=2210">
 <script src="monitor-native-dashboard.js?v=2190"></script>
-<script src="monitor-page.js?v=2190"></script>
+<script src="trainer-link.js?v=2210"></script>
+<script src="monitor-page.js?v=2210"></script>
 <link rel="stylesheet" href="automations.css?v=2200">
 <script src="automations.js?v=2200"></script>
 </head>
@@ -1007,7 +1008,7 @@ function dashboard(){
     `<div class="actions"><button class="iconbtn" onclick="openSearch()">Search</button><button class="primary" onclick="newProject()">+ New Project</button></div>`)
     +reminderSummary()+`<nav class="console-tools" aria-label="Engineering tools">
       <button onclick="show('Studio')"><strong>ML Studio</strong><span>${(state.mlRuns||[]).filter(r=>r.status==='Evaluated').length} evaluated runs across projects</span></button>
-      <button onclick="show('Training Monitor')"><strong>Training Monitor</strong><span>Inspect checkpoints · Owner access</span></button>
+      <button onclick="show('Training Monitor')"><strong>Training Monitor</strong><span>Connect a trainer or view checkpoints</span></button>
       <button onclick="show('Automations')"><strong>Automations</strong><span>${consoleRules().filter(r=>r.enabled).length} enabled · Preview and review runs</span></button>
     </nav><div class="grid4">
       ${metric('ACTIVE PROJECTS',active.length,state.projects.length+' total','Projects')}

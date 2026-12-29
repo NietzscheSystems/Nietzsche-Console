@@ -89,14 +89,20 @@ window.MonitorPage=(()=>{
  function unmount(){if(mounted){mounted.dispose();mounted=null}}
  function mount(area){
   unmount();
-  const owner=session, data=transport(owner),host=document.createElement('div');host.className='native-monitor-view';area.append(host);
-  if(!window.NietzscheMonitorDashboard){data.close();host.remove();throw Error('Monitor interface unavailable')}
-  const content=document.getElementById('content');
-  let dashboard;try{dashboard=NietzscheMonitorDashboard.mount(host,data.request,critical=>content.classList.toggle('monitorCritical',critical),null,data.reconnect)}
-  catch(e){data.close();host.remove();throw e}
+  const owner=session,content=document.getElementById('content');
+  function native(target,onDenied){
+   const data=transport(owner,onDenied),host=document.createElement('div');
+   host.className='native-monitor-view';target.append(host);
+   let dashboard;
+   try{
+    dashboard=NietzscheMonitorDashboard.mount(host,data.request,critical=>content.classList.toggle('monitorCritical',critical),null,data.reconnect);
+   }catch(e){data.close();host.remove();throw e}
+   return ()=>{dashboard.dispose();data.close();content.classList.remove('monitorCritical');host.remove()};
+  }
+  const view=window.TrainerLink?TrainerLink.mount(area,owner,native):{dispose:native(area)};
   const observer=typeof MutationObserver==="function"?new MutationObserver(()=>{if(!area.isConnected)unmount()}):null;
   observer?.observe(document.body,{childList:true,subtree:true});
-  mounted={dispose(){observer?.disconnect();dashboard.dispose();data.close();content.classList.remove('monitorCritical');host.remove()}};
+  mounted={dispose(){observer?.disconnect();view.dispose()}};
  }
  return {mount,unmount};
 })();

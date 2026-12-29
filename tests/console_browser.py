@@ -41,7 +41,7 @@ def page(browser,width=1440):
             return
         path = urlsplit(route.request.url).path[1:] or 'index.html'
         if path not in ('index.html','studio.js','studio.css','automations.js','automations.css',
-                        'monitor-native-dashboard.js','monitor-page.js','monitor-page.css','browser/policy.js','browser/policy.css'):
+                        'monitor-native-dashboard.js','trainer-link.js','monitor-page.js','monitor-page.css','browser/policy.js','browser/policy.css'):
             route.abort()
             return
         route.fulfill(path=ROOT/path)
